@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Greenland Discharge Explorer</title>
+
+  <!-- Libraries -->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    .header {
+      background: #8a8a8a;
+      /* background: linear-gradient(135deg, #444756 0%, #764ba2 100%); */
+      color: white;
+      padding: 30px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      /* box-shadow: 0 4px 6px rgba(0,0,0,0.1); */
+    }
+    
+    .header h1 {
+      margin: 0 0 20px 0;
+      font-size: 28px;
+      font-weight: 600;
+    }
+    
+    .author-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 25px;
+      font-size: 15px;
+      opacity: 0.95;
+    }
+    
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .info-item i {
+      width: 20px;
+      text-align: center;
+      font-size: 16px;
+    }
+    
+    .info-item a {
+      color: white;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(255,255,255,0.4);
+      transition: border-color 0.2s;
+    }
+    
+    .info-item a:hover {
+      border-bottom-color: white;
+    }
+    
+    .controls {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 5px;
+    }
+    
+    .control-group {
+      margin-bottom: 15px;
+    }
+    
+    label {
+      font-weight: bold;
+      display: inline-block;
+      margin-right: 10px;
+    }
+    
+    #regionCheckboxes {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      padding: 10px;
+      background: white;
+      margin-top: 5px;
+    }
+    
+    .checkbox-item {
+      margin: 5px 0;
+    }
+    
+    #sectorSearch {
+      width: 100%;
+      max-width: 300px;
+      padding: 5px;
+      margin-bottom: 10px;
+    }
+    
+    button {
+      padding: 8px 15px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 5px;
+    }
+    
+    button:hover {
+      background: #45a049;
+    }
+    
+    .button-secondary {
+      background: #008CBA;
+    }
+    
+    .button-secondary:hover {
+      background: #007399;
+    }
+    
+    #plot {
+      width: 100%;
+      height: 600px;
+      min-height: 400px;
+    }
+    
+    .info-section {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f9f9f9;
+      border-left: 4px solid #4c82af;
+      line-height: 1.6;
+    }
+    
+    .info-section h2 {
+      margin-top: 0;
+      color: #333;
+    }
+    
+    .info-section h3 {
+      color: #555;
+      margin-top: 20px;
+    }
+    
+    .info-section blockquote {
+      margin: 10px 0;
+      padding: 10px 15px;
+      background: white;
+      border-left: 3px solid #ccc;
+      font-style: italic;
+    }
+    
+    .info-section a {
+      color: #008CBA;
+      text-decoration: none;
+    }
+    
+    .info-section a:hover {
+      text-decoration: underline;
+    }
+    
+    /* Responsive design */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      
+      .header {
+        padding: 20px;
+      }
+      
+      .header h1 {
+        font-size: 24px;
+      }
+      
+      .author-info {
+        flex-direction: column;
+        gap: 12px;
+      }
+      
+      #plot {
+        height: 400px;
+      }
+      
+      .controls {
+        padding: 10px;
+      }
+      
+      #regionCheckboxes {
+        max-height: 200px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .header h1 {
+        font-size: 20px;
+      }
+      
+      button {
+        padding: 6px 12px;
+        font-size: 14px;
+      }
+      
+      #plot {
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1><i class="fas fa-chart-line"></i> Greenland Ice Sheet Discharge Explorer</h1>
+  <div class="author-info">
+    <div class="info-item">
+      <i class="fas fa-user"></i>
+      <span>Tom Chudley</span>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-building"></i>
+      <a href="https://www.bristol.ac.uk/people/person/Tom-Chudley-f5b12306-221d-46bc-ac23-29c2341b5613/">Bristol Glaciology Centre, University of Bristol</a>
+    </div>
+    <div class="info-item">
+      <i class="fas fa-envelope"></i>
+      <a href="mailto:tom.chudley@bristol.ac.uk">tom.chudley@bristol.ac.uk</a>
+    </div>
+    <div class="info-item">
+      <i class="fab fa-github"></i>
+      <a href="github.com/trchudley">github.com/trchudley</a>
+    </div>
+    <!-- <div class="info-item">
+      <i class="fas fa-calendar"></i>
+      <span>2026</span>
+    </div> -->
+  </div>
+</div>
+
+<div class="controls">
+  <div class="control-group">
+    <label>Dataset:</label>
+    <select id="datasetSelect">
+      <option value="GIS">Greenland Ice Sheet</option>
+      <option value="region">Regions</option>
+      <option value="sector">Sectors (Glaciers)</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label>
+      <input type="checkbox" id="showError" checked />
+      Show Error Bounds
+    </label>
+  </div>
+
+  <div class="control-group" id="sectorSearchGroup" style="display:none;">
+    <label>Search Glaciers:</label>
+    <input type="text" id="sectorSearch" placeholder="Type to filter glaciers..." />
+  </div>
+
+  <div class="control-group" id="selectionGroup">
+    <label>Select Data:</label>
+    <div style="margin-bottom: 5px;">
+      <button id="selectAllBtn" class="button-secondary">Select All</button>
+      <button id="unselectAllBtn" class="button-secondary">Unselect All</button>
+    </div>
+    <div id="regionCheckboxes"></div>
+  </div>
+
+  <button id="downloadBtn"><i class="fas fa-download"></i> Download CSV</button>
+</div>
+
+<div id="plot"></div>
+
+<div class="info-section">
+  <h2>Data</h2>
+  <p>This widget visualises the 'living dataset' of Greenland's ice discharge data <a href="https://doi.org/10.22008/promice/data/ice_discharge/d/v02" target="_blank">made available by GEUS</a>.</p>
+  
+  <p>The most recent paper citation is:</p>
+  <blockquote>
+    Mankoff, K. D., Solgaard, A., Colgan, W., Ahlstrøm, A. P., Khan, S. A., & Fausto, R. S. (2020). Greenland Ice Sheet solid ice discharge from 1986 through March 2020. Earth System Science Data, 12(2), 1367-1383. <a href="https://doi.org/10.5194/essd-12-1367-2020" target="_blank">https://doi.org/10.5194/essd-12-1367-2020</a>
+  </blockquote>
+  
+  <p>And the dataset can be found at:</p>
+  <blockquote>
+    Mankoff, K. D., Solgaard, A., & Larsen, S. (2020). Greenland Ice Sheet solid ice discharge from 1986 through last month: Discharge, GEUS Dataverse <a href="https://doi.org/10.22008/promice/data/ice_discharge/d/v02" target="_blank">https://doi.org/10.22008/promice/data/ice_discharge/d/v02</a>
+  </blockquote>
+  
+  <p>The dataset updates monthly with new discharge data, which is pulled through to this widget automatically.</p>
+  
+</div>
+<div class="info-section">
+
+  <h2>How to Use</h2>
+  <p>There are three options for the 'Dataset' drop-down menu:</p>
+  <ul>
+    <li><strong>Greenland Ice Sheet</strong>: Visualise total discharge, in Gt/yr, for the entire ice sheet.</li>
+    <li><strong>Regions</strong>: Visualise total discharge for seven regions of the ice sheet (Central East, Central West, North East, North, North West, South East, South West) according to <a href="https://doi.org/10.7280/D1WT11" target="_blank">Mouginot and Rignot, (2019)</a>.</li>
+    <li><strong>Sectors (Glaciers)</strong>: Visualise total discharge for 260 basins ice, following the Mouginot and Rignot (2019) classification.</li>
+  </ul>
+  
+  <p>The 'Show Error Bounds' box toggles error bars on and off. 'Download CSV' will download the datasets shown on-screen, including <code>discharge</code> (in Gt/yr), <code>error</code> (in Gt/yr), and <code>coverage</code> (in the range 0-1) columns for every selected dataset.</p>
+</div>
+
+ <footer style="text-align:center; margin-top: 20px; font-size: 0.9em; color: #666;">
+   <p>
+     <i class="fa-solid fa-user"></i> Tom Chudley, 2026 |
+    <i class="fab fa-creative-commons-by"></i> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0 License</a> |
+     <i class="fa-brands fa-github"></i> <a href="https://github.com/trchudley/greenland-discharge-explorer" target="_blank">GitHub Repository</a>
+   </p>
+ </footer>
+
+<script>
+
+// Fetch discharge links from Dataverse
+async function getDischargeLinks() {
+  const url = 'https://dataverse.geus.dk/api/datasets/:persistentId/dirindex?persistentId=doi:10.22008/promice/data/ice_discharge/d/v02';
+  
+  try {
+    const response = await fetch(url);
+    const html = await response.text();
+    
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    
+    const links = {};
+    doc.querySelectorAll('a').forEach(a => {
+      const filename = a.textContent.trim();
+      const href = a.getAttribute('href');
+      if (filename && href) {
+        links[filename] = "https://dataverse.geus.dk" + href;
+      }
+    });
+    
+    return links;
+  } catch (error) {
+    console.error('Error fetching links:', error);
+    return null;
+  }
+}
+
+// Global state
+let FILES = {};
+let currentData = [];
+let currentErrorData = [];
+let currentCoverageData = [];
+let headers = [];
+let allHeaders = [];
+let currentDataset = '';
+
+// Load CSV
+function loadCSV(url) {
+  return new Promise((resolve) => {
+    Papa.parse(url, {
+      download: true,
+      header: true,
+      dynamicTyping: true,
+      complete: (res) => {
+        const data = res.data
+          .filter(r => r.Date)
+          .map(r => ({
+            ...r,
+            Date: new Date(r.Date)
+          }));
+        resolve(data);
+      }
+    });
+  });
+}
+
+// Get the data column name (everything except 'Date')
+function getDataColumns(data) {
+  return Object.keys(data[0]).filter(h => h !== "Date");
+}
+
+// Populate checkboxes
+function populateCheckboxes(data) {
+  const container = document.getElementById("regionCheckboxes");
+  container.innerHTML = "";
+
+  headers = getDataColumns(data);
+  allHeaders = [...headers];
+
+  headers.forEach(h => {
+    const div = document.createElement("div");
+    div.className = "checkbox-item";
+    
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.id = `check_${h}`;
+    checkbox.value = h;
+    checkbox.addEventListener("change", updatePlot);
+    
+    const label = document.createElement("label");
+    label.htmlFor = `check_${h}`;
+    label.textContent = h;
+    label.style.fontWeight = "normal";
+    label.style.cursor = "pointer";
+    
+    div.appendChild(checkbox);
+    div.appendChild(label);
+    container.appendChild(div);
+  });
+}
+
+// Filter checkboxes (for sector search)
+function filterCheckboxes(searchTerm) {
+  const checkboxItems = document.querySelectorAll(".checkbox-item");
+  const term = searchTerm.toLowerCase();
+  
+  checkboxItems.forEach(item => {
+    const label = item.querySelector("label").textContent.toLowerCase();
+    if (label.includes(term)) {
+      item.style.display = "block";
+    } else {
+      item.style.display = "none";
+    }
+  });
+}
+
+// Plot with optional error bounds
+function plotData(data, errorData, cols, showError) {
+  // Get error column mapping
+  const errorColumns = getDataColumns(errorData);
+  
+  const dates = data.map(d => d.Date);
+  const traces = [];
+  
+  cols.forEach((c, idx) => {
+    // For GIS, the error column is the first (and only) non-Date column
+    const errorCol = currentDataset === 'GIS' ? errorColumns[0] : c;
+    
+    const yValues = data.map(d => d[c]);
+    const errValues = errorData.map(d => d[errorCol]);
+    
+    // Main line
+    traces.push({
+      x: dates,
+      y: yValues,
+      mode: "lines",
+      name: c,
+      line: { width: 2 },
+      connectgaps: false
+    });
+    
+    // Error bounds if enabled
+    if (showError && errValues && errValues.length > 0) {
+      // Upper bound
+      traces.push({
+        x: dates,
+        y: yValues.map((val, i) => 
+          val !== null && errValues[i] !== null ? val + errValues[i] : null
+        ),
+        mode: "lines",
+        name: `${c} upper`,
+        line: { width: 0 },
+        showlegend: false,
+        hoverinfo: "skip",
+        connectgaps: false
+      });
+      
+      // Lower bound
+      traces.push({
+        x: dates,
+        y: yValues.map((val, i) => 
+          val !== null && errValues[i] !== null ? val - errValues[i] : null
+        ),
+        mode: "lines",
+        name: `${c} lower`,
+        line: { width: 0 },
+        fill: "tonexty",
+        fillcolor: 'rgba(128,128,128,0.2)',
+        showlegend: false,
+        hoverinfo: "skip",
+        connectgaps: false
+      });
+    }
+  });
+
+  const layout = {
+    margin: {t: 40, b: 60, l: 60, r: 40},
+    xaxis: { title: "Date" },
+    yaxis: { title: "Discharge (Gt/yr)" },
+    autosize: true
+  };
+  
+  const config = {
+    responsive: true
+  };
+
+  Plotly.react("plot", traces, layout, config);
+}
+
+// Update plot based on selections
+function updatePlot() {
+  const showError = document.getElementById("showError").checked;
+  
+  let selected;
+  
+  // For GIS dataset: automatically use the first (and only) data column
+  if (currentDataset === 'GIS') {
+    const dataColumns = getDataColumns(currentData);
+    selected = [dataColumns[0]];
+  } else {
+    const checkboxes = document.querySelectorAll("#regionCheckboxes input[type='checkbox']:checked");
+    selected = Array.from(checkboxes).map(cb => cb.value);
+  }
+  
+  if (selected.length > 0) {
+    plotData(currentData, currentErrorData, selected, showError);
+  }
+}
+
+// Dataset change
+async function updateDataset() {
+  const dataset = document.getElementById("datasetSelect").value;
+  currentDataset = dataset;
+  
+  // Show/hide sector search based on dataset
+  const sectorSearchGroup = document.getElementById("sectorSearchGroup");
+  const selectionGroup = document.getElementById("selectionGroup");
+  
+  if (dataset === "sector") {
+    sectorSearchGroup.style.display = "block";
+    selectionGroup.style.display = "block";
+  } else if (dataset === "GIS") {
+    sectorSearchGroup.style.display = "none";
+    selectionGroup.style.display = "none";
+  } else {
+    sectorSearchGroup.style.display = "none";
+    selectionGroup.style.display = "block";
+  }
+  
+  // Load discharge, error, and coverage data
+  currentData = await loadCSV(FILES[`${dataset}_D`]);
+  currentErrorData = await loadCSV(FILES[`${dataset}_err`]);
+  currentCoverageData = await loadCSV(FILES[`${dataset}_coverage`]);
+  
+  console.log('Loaded data columns:', getDataColumns(currentData));
+  console.log('Loaded error columns:', getDataColumns(currentErrorData));
+  console.log('Loaded coverage columns:', getDataColumns(currentCoverageData));
+  
+  if (dataset !== 'GIS') {
+    populateCheckboxes(currentData);
+    
+    // Auto-select first item for convenience
+    const firstCheckbox = document.querySelector("#regionCheckboxes input[type='checkbox']");
+    if (firstCheckbox) {
+      firstCheckbox.checked = true;
+    }
+  }
+  
+  updatePlot();
+}
+
+// Select/Unselect all
+document.getElementById("selectAllBtn").addEventListener("click", () => {
+  const checkboxes = document.querySelectorAll("#regionCheckboxes input[type='checkbox']");
+  const visibleCheckboxes = Array.from(checkboxes).filter(cb => 
+    cb.parentElement.style.display !== "none"
+  );
+  visibleCheckboxes.forEach(cb => cb.checked = true);
+  updatePlot();
+});
+
+document.getElementById("unselectAllBtn").addEventListener("click", () => {
+  const checkboxes = document.querySelectorAll("#regionCheckboxes input[type='checkbox']");
+  checkboxes.forEach(cb => cb.checked = false);
+  updatePlot();
+});
+
+// Sector search
+document.getElementById("sectorSearch").addEventListener("input", (e) => {
+  filterCheckboxes(e.target.value);
+});
+
+// Show error checkbox
+document.getElementById("showError").addEventListener("change", updatePlot);
+
+// CSV download with discharge, error, and coverage columns
+document.getElementById("downloadBtn").addEventListener("click", () => {
+  let selected;
+  
+  // Get selected columns
+  if (currentDataset === 'GIS') {
+    selected = ['GIS']; // Use "GIS" as the name
+  } else {
+    const checkboxes = document.querySelectorAll("#regionCheckboxes input[type='checkbox']:checked");
+    selected = Array.from(checkboxes).map(cb => cb.value);
+  }
+  
+  if (selected.length === 0) {
+    alert("Please select at least one region/sector to download");
+    return;
+  }
+  
+  // Get column names from datasets
+  const dataColumns = getDataColumns(currentData);
+  const errorColumns = getDataColumns(currentErrorData);
+  const coverageColumns = getDataColumns(currentCoverageData);
+  
+  // Build rows with discharge, error, and coverage for each selection
+  const rows = currentData.map((d, i) => {
+    let row = { Date: d.Date };
+    
+    selected.forEach(name => {
+      if (currentDataset === 'GIS') {
+        // For GIS, use the first column from each dataset
+        row[`${name}_discharge`] = d[dataColumns[0]];
+        row[`${name}_error`] = currentErrorData[i][errorColumns[0]];
+        row[`${name}_coverage`] = currentCoverageData[i][coverageColumns[0]];
+      } else {
+        // For regions/sectors, use the column name directly
+        row[`${name}_discharge`] = d[name];
+        row[`${name}_error`] = currentErrorData[i][name];
+        row[`${name}_coverage`] = currentCoverageData[i][name];
+      }
+    });
+    
+    return row;
+  });
+  
+  const csv = Papa.unparse(rows);
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentDataset}_discharge_data.csv`;
+  a.click();
+});
+
+document.getElementById("datasetSelect").addEventListener("change", updateDataset);
+
+// Handle window resize for responsive plot
+window.addEventListener('resize', () => {
+  Plotly.Plots.resize('plot');
+});
+
+// Initialize app
+async function initializeApp() {
+  const allLinks = await getDischargeLinks();
+  
+  if (allLinks) {
+    FILES = {
+      GIS_D: allLinks['GIS_D.csv'],
+      GIS_err: allLinks['GIS_err.csv'],
+      GIS_coverage: allLinks['GIS_coverage.csv'],
+      region_D: allLinks['region_D.csv'],
+      region_err: allLinks['region_err.csv'],
+      region_coverage: allLinks['region_coverage.csv'],
+      sector_D: allLinks['sector_D.csv'],
+      sector_err: allLinks['sector_err.csv'],
+      sector_coverage: allLinks['sector_coverage.csv']
+    };
+    
+    console.log('Files loaded:', FILES);
+    await updateDataset();
+  } else {
+    alert('Failed to load data links. Please refresh the page.');
+  }
+}
+
+initializeApp();
+
+</script>
+
+</body>
+</html>
