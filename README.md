@@ -1,8 +1,10 @@
 # Greenland Ice Sheet Discharge Explorer
 
-Tom Chudley
-Bristol Glaciology Centre, University of Bristol
-2026
+> Tom Chudley
+> 
+> Bristol Glaciology Centre, University of Bristol
+> 
+> 2026
 
 ## Data
 
